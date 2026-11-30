@@ -1300,6 +1300,30 @@ func TestFavoritesCountWithMultipleUsers(t *testing.T) {
 	asserts.Equal(uint(2), count, "Favorites count should be 2")
 }
 
+func TestAnonymousReaderHasNotFavorited(t *testing.T) {
+	asserts := assert.New(t)
+
+	slug := fmt.Sprintf("anonymous-favorited-article-%d", common.RandInt())
+	article, author := createArticleWithUser("Anonymous Favorited Test", slug)
+	asserts.NoError(article.favoriteBy(GetArticleUserModel(author)))
+
+	req, err := http.NewRequest("GET", "/api/articles/"+slug, nil)
+	asserts.NoError(err)
+	w := httptest.NewRecorder()
+	setupRouter().ServeHTTP(w, req)
+	asserts.Equal(http.StatusOK, w.Code)
+
+	var body struct {
+		Article struct {
+			Favorited      bool `json:"favorited"`
+			FavoritesCount uint `json:"favoritesCount"`
+		} `json:"article"`
+	}
+	asserts.NoError(json.Unmarshal(w.Body.Bytes(), &body))
+	asserts.False(body.Article.Favorited, "An anonymous reader has not favorited anything")
+	asserts.Equal(uint(1), body.Article.FavoritesCount)
+}
+
 func TestBatchGetFavoriteStatusEdgeCases(t *testing.T) {
 	asserts := assert.New(t)
 
