@@ -75,6 +75,10 @@ func (article ArticleModel) favoritesCount() uint {
 }
 
 func (article ArticleModel) isFavoriteBy(user ArticleUserModel) bool {
+	// An anonymous reader has ID 0, which GORM drops from the struct condition.
+	if user.ID == 0 {
+		return false
+	}
 	db := common.GetDB()
 	var favorite FavoriteModel
 	db.Where(FavoriteModel{
